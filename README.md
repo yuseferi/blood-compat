@@ -6,6 +6,8 @@ It takes the projects listed in [awesome-blood](https://github.com/neiii/awesome
 
 This is an independent community project, not part of Blood.
 
+To see whether a project compiles on a single release, look at [Awesome Blood Verified](https://github.com/AkashPriyadarshii/awesome-blood). This tool compares releases, to show what changed between them.
+
 ## Run it
 
 You need Python 3.9 or newer, `git` and `tar`, on macOS arm64 or Linux. There is nothing to install: it downloads the compilers itself and checks their SHA-256.
