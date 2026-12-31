@@ -28,7 +28,11 @@ The report goes to `REPORT.md` and the raw data to `results.json`.
 | Broke with a newer version | An older release accepted it and the newest one rejects it |
 | Need a newer version | The newest release accepts it but an older one doesn't |
 | Fail on every version | The compiler rejects it each time |
-| Could not be judged | The compiler never gave a verdict: a missing dependency, a timeout, no manifest |
+| Could not be judged | The newest release has no verdict, or the project could not be checked |
+| Pass (partial coverage) | All known checks passed, including the newest. Some older checks have no verdict. |
+| Fail (partial coverage) | All known checks failed, including the newest. Some older checks have no verdict. |
+
+The report lists the versions with no verdict for each partial result. These rows appear only when needed. A pass followed by a failure still counts as a break if a check in between timed out.
 
 A break is not a fault in the project, and not always a compiler bug. Blood is pre-alpha and changes on purpose, and many breaks are the new release catching something it should.
 
