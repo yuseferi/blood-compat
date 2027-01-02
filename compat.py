@@ -195,9 +195,17 @@ def cell(text, limit=160):
 
 def render(data):
     versions, groups = data["versions"], {}
+    partial = {"works": [], "fails": []}
     for r in sorted(data["projects"], key=lambda r: r["repo"].lower()):
-        kind, version = verdict([(x["version"], x["status"]) for x in r["runs"]]) if r["runs"] else ("unknown", None)
-        groups.setdefault(kind, []).append((r, version))
+        results = {x["version"]: x["status"] for x in r["runs"]}
+        statuses = [(v, results.get(v, UNKNOWN)) for v in versions]
+        kind, version = verdict(statuses)
+        # verdict() can detect changes across gaps. The "every version" rows need complete results.
+        gaps = [v for v, status in statuses if status == UNKNOWN]
+        if gaps and kind in partial:
+            partial[kind].append((r, ", ".join(gaps)))
+        else:
+            groups.setdefault(kind, []).append((r, version))
     count = {k: len(groups.get(k, [])) for k in ("works", "broke", "needs", "fails", "unknown")}
     out = [f"# Blood compatibility report: {', '.join(versions)}", "",
            f"{len(data['projects'])} community projects, type-checked with `blood check` on {data['date']} ({data['target']}).", "",
@@ -208,7 +216,10 @@ def render(data):
            f"| Broke with a newer version | {count['broke']} |",
            f"| Need a newer version | {count['needs']} |",
            f"| Fail on every version | {count['fails']} |",
-           f"| Could not be judged | {count['unknown']} |", ""]
+           f"| Could not be judged | {count['unknown']} |"]
+    partial_groups = [("Pass (partial coverage)", partial["works"]),
+                      ("Fail (partial coverage)", partial["fails"])]
+    out += [f"| {title} | {len(rows)} |" for title, rows in partial_groups if rows] + [""]
 
     def link(r):
         return f"[{r['repo']}](https://github.com/{r['repo']}/tree/{r['commit'] or 'HEAD'})"
@@ -227,6 +238,10 @@ def render(data):
         if count[kind]:
             out += [f"## {title}", "", "| Project | Pins | First error |", "|---|---|---|"]
             out += [f"| {link(r)} | {r['pin'] or '-'} | {error(r)} |" for r, _ in groups[kind]] + [""]
+    for title, rows in partial_groups:
+        if rows:
+            out += [f"## {title}", "", "| Project | Pins | Unknown versions | First error |", "|---|---|---|---|"]
+            out += [f"| {link(r)} | {r['pin'] or '-'} | {gaps} | {error(r)} |" for r, gaps in rows] + [""]
     if count["works"]:
         out += ["## Pass on every version", "", ", ".join(link(r) for r, _ in groups["works"]), ""]
     return "\n".join(out)

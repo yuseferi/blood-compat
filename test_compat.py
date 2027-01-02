@@ -72,6 +72,30 @@ class Report(unittest.TestCase):
         self.assertIn("| Broke with a newer version | 1 |", text)
         self.assertIn("| [o/bad](https://github.com/o/bad/tree/abc) | 0.0.20 | 0.0.21 | `a \\| 'b'` |", text)
         self.assertIn("`could not clone`", text)
+        self.assertNotIn("partial coverage", text)
+
+    def test_partial_coverage(self):
+        def project(name, *statuses):
+            errors = {PASS: "", FAIL: "rejected", UNKNOWN: "timeout"}
+            runs = [{"version": v, "status": s, "error": errors[s]} for v, s in zip((A, B, C), statuses)]
+            return {"repo": name, "commit": "abc", "pin": None, "runs": runs}
+
+        text = compat.render({"versions": [A, B, C], "date": "2026-12-25", "target": "linux-x86_64", "projects": [
+            project("o/ok", PASS, PASS, PASS), project("o/bad", FAIL, FAIL, FAIL),
+            project("o/later", UNKNOWN, PASS, PASS), project("o/middle", PASS, UNKNOWN, PASS),
+            project("o/last", UNKNOWN, UNKNOWN, FAIL),
+            project("o/broke", PASS, UNKNOWN, FAIL), project("o/newer", FAIL, UNKNOWN, PASS),
+            project("o/pending", PASS, PASS, UNKNOWN), project("o/short", PASS, PASS)]})
+        self.assertIn("| Pass on every version | 1 |", text)
+        self.assertIn("| Fail on every version | 1 |", text)
+        self.assertIn("| Pass (partial coverage) | 2 |", text)
+        self.assertIn("| Fail (partial coverage) | 1 |", text)
+        self.assertIn("| [o/later](https://github.com/o/later/tree/abc) | - | 0.0.20 | `timeout` |", text)
+        self.assertIn("| [o/middle](https://github.com/o/middle/tree/abc) | - | 0.0.21 | `timeout` |", text)
+        self.assertIn("| [o/last](https://github.com/o/last/tree/abc) | - | 0.0.20, 0.0.21 | `rejected` |", text)
+        self.assertIn("| Broke with a newer version | 1 |", text)
+        self.assertIn("| Need a newer version | 1 |", text)
+        self.assertIn("| Could not be judged | 2 |", text)
 
 
 if __name__ == "__main__":
